@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import type { ChatSession, Message } from '@/types/chat';
+import { appConfig, validateUserId } from '@/config/app';
 
 const generateId = () => Math.random().toString(36).substring(2, 15);
 
@@ -24,34 +25,65 @@ export function useChatStore() {
   const [sessions, setSessions] = useState<ChatSession[]>([createNewSession()]);
   const [activeSessionId, setActiveSessionId] = useState<string>(sessions[0].id);
   const [isTyping, setIsTyping] = useState(false);
+  const [userId] = useState<string>(appConfig.defaultUserId);
 
   const activeSession = sessions.find(s => s.id === activeSessionId) || sessions[0];
 
+  // Validate user has valid userId
+  const isValidUser = validateUserId(userId);
+
   const createSession = useCallback(() => {
+    // Only create new session if current session has at least one message
+    const currentSession = sessions.find(s => s.id === activeSessionId);
+    if (currentSession && currentSession.messages.length === 0) {
+      // Current session is empty, don't create a new one
+      return;
+    }
+
     const newSession = createNewSession();
     setSessions(prev => [newSession, ...prev]);
     setActiveSessionId(newSession.id);
-  }, []);
+  }, [sessions, activeSessionId]);
 
   const selectSession = useCallback((sessionId: string) => {
     setActiveSessionId(sessionId);
   }, []);
 
-  const sendMessage = useCallback(async (content: string) => {
+  const sendMessage = useCallback(async (content: string, attachments?: File[]) => {
+    // Prevent sending if no valid user
+    if (!isValidUser) {
+      console.error('Cannot send message: Invalid userId');
+      return;
+    }
+
+    // Prevent sending empty messages
+    if (!content.trim() && (!attachments || attachments.length === 0)) {
+      return;
+    }
+
     const userMessage: Message = {
       id: generateId(),
       content,
       role: 'user',
       timestamp: new Date(),
+      attachments: attachments?.map(file => ({
+        id: generateId(),
+        name: file.name,
+        type: file.type,
+        url: URL.createObjectURL(file),
+      })),
     };
 
     // Update session with user message and title if first message
     setSessions(prev => prev.map(session => {
       if (session.id === activeSessionId) {
         const isFirstMessage = session.messages.length === 0;
+        const titleMaxLen = appConfig.session.titleMaxLength;
         return {
           ...session,
-          title: isFirstMessage ? content.substring(0, 30) + (content.length > 30 ? '...' : '') : session.title,
+          title: isFirstMessage 
+            ? content.substring(0, titleMaxLen) + (content.length > titleMaxLen ? '...' : '') 
+            : session.title,
           messages: [...session.messages, userMessage],
           updatedAt: new Date(),
         };
@@ -117,13 +149,15 @@ export function useChatStore() {
       }));
     }, 20);
 
-  }, [activeSessionId]);
+  }, [activeSessionId, isValidUser]);
 
   return {
     sessions,
     activeSession,
     activeSessionId,
     isTyping,
+    isValidUser,
+    userId,
     createSession,
     selectSession,
     sendMessage,
