@@ -1,13 +1,19 @@
-import { User, Bot } from 'lucide-react';
+import { User, Bot, AlertCircle, RefreshCw } from 'lucide-react';
 import type { Message } from '@/types/chat';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { appConfig } from '@/config/app';
 
 interface ChatMessageProps {
   message: Message;
+  onRetry?: () => void;
+  showRetry?: boolean;
 }
 
-export function ChatMessage({ message }: ChatMessageProps) {
+export function ChatMessage({ message, onRetry, showRetry }: ChatMessageProps) {
   const isUser = message.role === 'user';
+  const isError = message.isError;
+  const showTimestamp = appConfig.features.enableMessageTimestamps;
 
   return (
     <div
@@ -20,11 +26,17 @@ export function ChatMessage({ message }: ChatMessageProps) {
       <div
         className={cn(
           "flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center",
-          isUser ? "bg-primary" : "bg-secondary"
+          isUser 
+            ? "bg-primary" 
+            : isError 
+              ? "bg-destructive/10" 
+              : "bg-secondary"
         )}
       >
         {isUser ? (
           <User className="w-4 h-4 text-primary-foreground" />
+        ) : isError ? (
+          <AlertCircle className="w-4 h-4 text-destructive" />
         ) : (
           <Bot className="w-4 h-4 text-secondary-foreground" />
         )}
@@ -33,10 +45,12 @@ export function ChatMessage({ message }: ChatMessageProps) {
       {/* Message Content */}
       <div
         className={cn(
-          "max-w-[70%] rounded-2xl px-4 py-3 shadow-message",
+          "max-w-[70%] rounded-2xl px-4 py-3",
           isUser 
-            ? "bg-chat-user text-chat-user-foreground rounded-tr-sm" 
-            : "bg-chat-ai text-chat-ai-foreground rounded-tl-sm",
+            ? "bg-chat-user text-chat-user-foreground rounded-tr-sm shadow-message" 
+            : isError
+              ? "bg-destructive/5 border border-destructive/20 text-foreground rounded-tl-sm"
+              : "bg-chat-ai text-chat-ai-foreground rounded-tl-sm shadow-message",
           message.isStreaming && "streaming-text"
         )}
       >
@@ -58,25 +72,43 @@ export function ChatMessage({ message }: ChatMessageProps) {
           </div>
         )}
 
-        <p className="text-sm leading-relaxed whitespace-pre-wrap">
+        <p className={cn(
+          "text-sm leading-relaxed whitespace-pre-wrap",
+          isError && "text-destructive"
+        )}>
           {message.content}
           {message.isStreaming && (
             <span className="inline-block w-1 h-4 ml-0.5 bg-current animate-pulse" />
           )}
         </p>
+
+        {/* Retry button for error messages */}
+        {isError && showRetry && onRetry && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onRetry}
+            className="mt-2 h-7 px-2 text-xs gap-1 text-destructive hover:text-destructive hover:bg-destructive/10"
+          >
+            <RefreshCw className="w-3 h-3" />
+            Retry
+          </Button>
+        )}
         
         {/* Timestamp */}
-        <div
-          className={cn(
-            "text-xs mt-1.5 opacity-60",
-            isUser ? "text-right" : "text-left"
-          )}
-        >
-          {message.timestamp.toLocaleTimeString([], { 
-            hour: '2-digit', 
-            minute: '2-digit' 
-          })}
-        </div>
+        {showTimestamp && (
+          <div
+            className={cn(
+              "text-xs mt-1.5 opacity-60",
+              isUser ? "text-right" : "text-left"
+            )}
+          >
+            {message.timestamp.toLocaleTimeString([], { 
+              hour: '2-digit', 
+              minute: '2-digit' 
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

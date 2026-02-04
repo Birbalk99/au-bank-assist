@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Sidebar, SidebarExpandButton } from '@/components/layout/Sidebar';
 import { ChatContainer } from '@/components/chat/ChatContainer';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { useChatStore } from '@/hooks/useChatStore';
 import { cn } from '@/lib/utils';
+import { appConfig } from '@/config/app';
 
 const Index = () => {
   const {
@@ -12,9 +14,13 @@ const Index = () => {
     activeSessionId,
     isTyping,
     isValidUser,
+    error,
+    pendingRetry,
     createSession,
     selectSession,
     sendMessage,
+    clearError,
+    retryLastMessage,
   } = useChatStore();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -34,41 +40,49 @@ const Index = () => {
   }
 
   return (
-    <div className="min-h-screen bg-surface-sunken">
-      {/* Navbar - Fixed top */}
-      <Navbar activeSession={activeSession} />
+    <ErrorBoundary>
+      <div className="min-h-screen bg-surface-sunken">
+        {/* Navbar - Fixed top */}
+        <Navbar activeSession={activeSession} />
 
-      {/* Sidebar - Fixed left */}
-      <Sidebar
-        sessions={sessions}
-        activeSessionId={activeSessionId}
-        isCollapsed={isSidebarCollapsed}
-        onNewChat={createSession}
-        onSelectSession={selectSession}
-        onToggleCollapse={toggleSidebar}
-      />
+        {/* Sidebar - Fixed left */}
+        <Sidebar
+          sessions={sessions}
+          activeSessionId={activeSessionId}
+          isCollapsed={isSidebarCollapsed}
+          onNewChat={createSession}
+          onSelectSession={selectSession}
+          onToggleCollapse={toggleSidebar}
+        />
 
-      {/* Expand button when sidebar is collapsed */}
-      {isSidebarCollapsed && (
-        <SidebarExpandButton onClick={toggleSidebar} />
-      )}
-
-      {/* Main Content - Offset for navbar and sidebar */}
-      <main 
-        className={cn(
-          "pt-14 h-screen transition-all duration-300",
-          isSidebarCollapsed ? "pl-0" : "pl-64"
+        {/* Expand button when sidebar is collapsed */}
+        {isSidebarCollapsed && (
+          <SidebarExpandButton onClick={toggleSidebar} />
         )}
-      >
-        <div className="h-full bg-background">
-          <ChatContainer
-            session={activeSession}
-            isTyping={isTyping}
-            onSendMessage={sendMessage}
-          />
-        </div>
-      </main>
-    </div>
+
+        {/* Main Content - Offset for navbar and sidebar */}
+        <main 
+          className={cn(
+            "pt-14 h-screen transition-all duration-300",
+            isSidebarCollapsed ? "pl-0" : "pl-64"
+          )}
+        >
+          <ErrorBoundary>
+            <div className="h-full bg-background">
+              <ChatContainer
+                session={activeSession}
+                isTyping={isTyping}
+                error={error}
+                onSendMessage={sendMessage}
+                onClearError={clearError}
+                onRetry={retryLastMessage}
+                canRetry={!!pendingRetry}
+              />
+            </div>
+          </ErrorBoundary>
+        </main>
+      </div>
+    </ErrorBoundary>
   );
 };
 

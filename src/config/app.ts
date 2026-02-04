@@ -39,6 +39,21 @@ export const appConfig = {
     maxIdleDurationMs: 30 * 60 * 1000, // 30 minutes
     titleMaxLength: 30,
   },
+
+  // Error Handling Configuration
+  errorHandling: {
+    maxRetryCount: 3,
+    responseTimeoutMs: 30000,
+    retryDelayMs: 1000,
+  },
+
+  // Feature Flags
+  features: {
+    enableTypingIndicator: true,
+    enableImageUpload: true,
+    enableMessageTimestamps: true,
+    enableAutoScroll: true,
+  },
 } as const;
 
 // Type exports for type safety

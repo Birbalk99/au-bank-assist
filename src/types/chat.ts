@@ -11,6 +11,7 @@ export interface Message {
   role: 'user' | 'assistant';
   timestamp: Date;
   isStreaming?: boolean;
+  isError?: boolean;
   attachments?: MessageAttachment[];
 }
 
