@@ -40,6 +40,24 @@ export function ChatMessage({ message }: ChatMessageProps) {
           message.isStreaming && "streaming-text"
         )}
       >
+        {/* Attachments */}
+        {message.attachments && message.attachments.length > 0 && (
+          <div className="flex gap-2 flex-wrap mb-2">
+            {message.attachments.map((attachment) => (
+              <div 
+                key={attachment.id}
+                className="w-20 h-20 rounded-lg overflow-hidden border border-border/50"
+              >
+                <img 
+                  src={attachment.url} 
+                  alt={attachment.name}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ))}
+          </div>
+        )}
+
         <p className="text-sm leading-relaxed whitespace-pre-wrap">
           {message.content}
           {message.isStreaming && (

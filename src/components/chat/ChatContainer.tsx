@@ -9,19 +9,33 @@ import type { ChatSession } from '@/types/chat';
 interface ChatContainerProps {
   session: ChatSession;
   isTyping: boolean;
-  onSendMessage: (content: string) => void;
+  onSendMessage: (content: string, attachments?: File[]) => void;
 }
 
 export function ChatContainer({ session, isTyping, onSendMessage }: ChatContainerProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const prevMessageCountRef = useRef(session.messages.length);
   const hasMessages = session.messages.length > 0;
 
-  // Auto-scroll to bottom on new messages
+  // Auto-scroll only when new message arrives (not on every render)
   useEffect(() => {
-    if (scrollRef.current) {
+    const currentCount = session.messages.length;
+    const prevCount = prevMessageCountRef.current;
+
+    // Only scroll if message count increased
+    if (currentCount > prevCount && scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [session.messages, isTyping]);
+
+    prevMessageCountRef.current = currentCount;
+  }, [session.messages.length]);
+
+  // Also scroll when typing indicator appears
+  useEffect(() => {
+    if (isTyping && scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [isTyping]);
 
   return (
     <div className="flex flex-col h-full">

@@ -6,6 +6,16 @@ interface NavbarProps {
 }
 
 export function Navbar({ activeSession }: NavbarProps) {
+  // Generate session identifier - use session ID prefix or "New Chat"
+  const getSessionDisplayName = () => {
+    if (!activeSession) return null;
+    if (activeSession.messages.length === 0) return 'New Chat';
+    // Show session title without the full query text
+    return `Session ${activeSession.id.substring(0, 8).toUpperCase()}`;
+  };
+
+  const sessionName = getSessionDisplayName();
+
   return (
     <header className="fixed top-0 left-0 right-0 h-14 bg-navbar border-b border-navbar-border shadow-navbar z-50">
       <div className="flex items-center justify-between h-full px-4">
@@ -24,11 +34,11 @@ export function Navbar({ activeSession }: NavbarProps) {
           </div>
         </div>
 
-        {/* Center section - Active chat title */}
+        {/* Center section - Session identifier only */}
         <div className="hidden md:flex items-center">
-          {activeSession && activeSession.messages.length > 0 && (
-            <span className="text-sm font-medium text-foreground truncate max-w-xs">
-              {activeSession.title}
+          {sessionName && (
+            <span className="text-sm font-medium text-muted-foreground">
+              {sessionName}
             </span>
           )}
         </div>
