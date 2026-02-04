@@ -1,12 +1,42 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { Navbar } from '@/components/layout/Navbar';
+import { Sidebar } from '@/components/layout/Sidebar';
+import { ChatContainer } from '@/components/chat/ChatContainer';
+import { useChatStore } from '@/hooks/useChatStore';
 
 const Index = () => {
+  const {
+    sessions,
+    activeSession,
+    activeSessionId,
+    isTyping,
+    createSession,
+    selectSession,
+    sendMessage,
+  } = useChatStore();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-surface-sunken">
+      {/* Navbar - Fixed top */}
+      <Navbar activeSession={activeSession} />
+
+      {/* Sidebar - Fixed left */}
+      <Sidebar
+        sessions={sessions}
+        activeSessionId={activeSessionId}
+        onNewChat={createSession}
+        onSelectSession={selectSession}
+      />
+
+      {/* Main Content - Offset for navbar and sidebar */}
+      <main className="pl-64 pt-14 h-screen">
+        <div className="h-full bg-background">
+          <ChatContainer
+            session={activeSession}
+            isTyping={isTyping}
+            onSendMessage={sendMessage}
+          />
+        </div>
+      </main>
     </div>
   );
 };
