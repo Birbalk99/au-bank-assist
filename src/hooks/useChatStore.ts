@@ -290,6 +290,39 @@ export function useChatStore() {
     }, appConfig.errorHandling.retryDelayMs);
   }, [pendingRetry, activeSessionId, clearError, sendMessage]);
 
+  const deleteSession = useCallback((sessionId: string) => {
+    if (operationInProgressRef.current) return;
+    
+    // Prevent deleting the last session
+    if (sessions.length <= 1) {
+      setError(createError(ErrorCategory.SESSION, {
+        customMessage: 'Cannot delete the last session.',
+        retryable: false,
+      }));
+      return;
+    }
+
+    operationInProgressRef.current = true;
+    try {
+      const sessionIndex = sessions.findIndex(s => s.id === sessionId);
+      if (sessionIndex === -1) return;
+
+      // If deleting the active session, switch to another one
+      if (sessionId === activeSessionId) {
+        // Prefer the next session, or the previous if at the end
+        const nextSession = sessions[sessionIndex + 1] || sessions[sessionIndex - 1];
+        if (nextSession) {
+          setActiveSessionId(nextSession.id);
+        }
+      }
+
+      setSessions(prev => prev.filter(s => s.id !== sessionId));
+      clearError();
+    } finally {
+      operationInProgressRef.current = false;
+    }
+  }, [sessions, activeSessionId, clearError]);
+
   return {
     sessions,
     activeSession,
@@ -301,6 +334,7 @@ export function useChatStore() {
     pendingRetry,
     createSession,
     selectSession,
+    deleteSession,
     sendMessage,
     clearError,
     retryLastMessage,

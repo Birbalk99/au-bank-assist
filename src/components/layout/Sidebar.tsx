@@ -1,4 +1,5 @@
-import { Plus, MessageSquare, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { useState } from 'react';
+import { Plus, MessageSquare, PanelLeftClose, PanelLeft, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { ChatSession } from '@/types/chat';
@@ -10,6 +11,7 @@ interface SidebarProps {
   isCollapsed: boolean;
   onNewChat: () => void;
   onSelectSession: (id: string) => void;
+  onDeleteSession: (id: string) => void;
   onToggleCollapse: () => void;
 }
 
@@ -19,8 +21,16 @@ export function Sidebar({
   isCollapsed,
   onNewChat, 
   onSelectSession,
+  onDeleteSession,
   onToggleCollapse 
 }: SidebarProps) {
+  const [hoveredSessionId, setHoveredSessionId] = useState<string | null>(null);
+
+  const handleDelete = (e: React.MouseEvent, sessionId: string) => {
+    e.stopPropagation(); // Prevent selecting the session
+    onDeleteSession(sessionId);
+  };
+
   return (
     <aside 
       className={cn(
@@ -53,22 +63,47 @@ export function Sidebar({
         <ScrollArea className="flex-1 px-3">
           <div className="space-y-1 pb-4">
             {sessions.map((session) => (
-              <button
+              <div
                 key={session.id}
-                onClick={() => onSelectSession(session.id)}
-                className={cn(
-                  "w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-left transition-colors",
-                  "text-sm font-medium truncate",
-                  session.id === activeSessionId
-                    ? "bg-primary/10 text-primary"
-                    : "text-sidebar-foreground hover:bg-secondary"
-                )}
+                className="relative group"
+                onMouseEnter={() => setHoveredSessionId(session.id)}
+                onMouseLeave={() => setHoveredSessionId(null)}
               >
-                <MessageSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">
-                  {session.messages.length > 0 ? session.title : 'New Chat'}
-                </span>
-              </button>
+                <button
+                  onClick={() => onSelectSession(session.id)}
+                  className={cn(
+                    "w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-left transition-colors",
+                    "text-sm font-medium",
+                    session.id === activeSessionId
+                      ? "bg-primary/10 text-primary"
+                      : "text-sidebar-foreground hover:bg-secondary"
+                  )}
+                >
+                  <MessageSquare className="w-4 h-4 flex-shrink-0" />
+                  <span className={cn(
+                    "truncate flex-1",
+                    hoveredSessionId === session.id && sessions.length > 1 ? "pr-6" : ""
+                  )}>
+                    {session.messages.length > 0 ? session.title : 'New Chat'}
+                  </span>
+                </button>
+                
+                {/* Delete button - shown on hover, only if more than 1 session */}
+                {sessions.length > 1 && hoveredSessionId === session.id && (
+                  <button
+                    onClick={(e) => handleDelete(e, session.id)}
+                    className={cn(
+                      "absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-md",
+                      "text-muted-foreground hover:text-destructive hover:bg-destructive/10",
+                      "transition-colors opacity-0 group-hover:opacity-100",
+                      "focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring"
+                    )}
+                    aria-label={`Delete ${session.title}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         </ScrollArea>

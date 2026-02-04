@@ -18,6 +18,7 @@ const Index = () => {
     pendingRetry,
     createSession,
     selectSession,
+    deleteSession,
     sendMessage,
     clearError,
     retryLastMessage,
@@ -52,6 +53,7 @@ const Index = () => {
           isCollapsed={isSidebarCollapsed}
           onNewChat={createSession}
           onSelectSession={selectSession}
+          onDeleteSession={deleteSession}
           onToggleCollapse={toggleSidebar}
         />
 
